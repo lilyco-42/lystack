@@ -4,7 +4,7 @@
 # 用法: MPKG_TOKEN=xxx asr-code-build.sh [registry]
 set -euo pipefail
 
-REGISTRY="${1:-lilyco-42/mpkg-registry}"
+REGISTRY="${1:-Lyco-team/mpkg-registry}"
 : "${MPKG_TOKEN:?need MPKG_TOKEN}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"

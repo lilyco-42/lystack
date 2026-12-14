@@ -20,4 +20,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}          # 书源读取用 (fetch 后脚本内 unset, 发布走 MPKG_TOKEN)
           MPKG_TOKEN: ${{ secrets.MPKG_TOKEN }}
-        run: bash proto/sh/asr-code-build.sh lilyco-42/mpkg-registry
+        run: bash proto/sh/asr-code-build.sh Lyco-team/mpkg-registry
