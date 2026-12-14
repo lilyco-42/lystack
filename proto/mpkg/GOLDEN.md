@@ -81,5 +81,8 @@ mpkg 有**两层不同用途的哈希，绝不混用**：
 
 ## 6. 消费与演进约定
 
+- **硬约束：消费方不得手抄向量。** `golden/cases.json` 是本契约源唯一权威；消费方必须在测试/CI 中运行时读取本文件或由本文件生成的产物，**禁止**把 `canon_json` / `content_id` / `blob_sha256` 常量硬编码进实现或测试。手抄会让契约更新后消费方测试仍绿 —— 漂移要等线上事故才暴露，这正是本规则要挡住的失效模式。
 - 新实现（语言不限）验收标准：validate 过 golden 三例 + `canon_json`/`content_id`/`blob_sha256` 逐字节一致 + §5 漂移表中选择的行为侧与声明一致。
 - 改格式流程：改 `mpkg.schema.json` → 跑 `gen_golden.py` 出新 golden → 各实现 PR 对齐（lilyco 侧 `tests/golden.rs` 必须同步更新）→ 本文件漂移表更新。
+- 反向验证：消费方 CI 必须验证「契约向量与实现一致」—— 人为改坏实现（如 canon 改成非紧凑分隔符）后该仓 CI 必须立刻红；本仓 `mpkg-golden.yml` 验证契约自身可重现（重生成结果与提交的 `cases.json` 逐字节一致）且 schema 能接受全部用例。
+- 版本号：`mpkg` 字段恒为 `"0.1"`（schema `const`）；未知版本必须被明确拒绝，不得静默接受。

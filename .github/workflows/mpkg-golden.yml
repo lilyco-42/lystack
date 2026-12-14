@@ -1,0 +1,48 @@
+name: mpkg golden contract
+
+# 契约自洽门禁：schema 接受全部 golden 用例、canon/哈希与声明规则一致、
+# cases.json 可由 gen_golden.py 逐字节复现、未知 mpkg 版本被明确拒绝。
+# 这是 lystack 作为 mpkg 单一契约源的守门 job；消费方仓的 CI 必须消费
+# 同一份 golden/cases.json，而不是手抄常量（见 proto/mpkg/GOLDEN.md §6）。
+
+on:
+  push:
+    paths:
+      - 'proto/mpkg/**'
+      - '.github/workflows/mpkg-golden.yml'
+  pull_request:
+    paths:
+      - 'proto/mpkg/**'
+      - '.github/workflows/mpkg-golden.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify golden contract (schema + canon + hashes + reproducibility)
+        run: python3 proto/mpkg/verify_golden.py
+      - name: Reject unknown mpkg format version
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          sys.path.insert(0, 'proto/mpkg')
+          from verify_golden import validate
+          schema = json.load(open('proto/mpkg/mpkg.schema.json', encoding='utf-8'))
+          doc = json.load(open('proto/mpkg/golden/cases.json', encoding='utf-8'))
+          bad = json.loads(json.dumps(doc['cases'][0]['pack']))
+          bad['manifest']['mpkg'] = '9.9'
+          errors: list[str] = []
+          validate(schema, bad, schema, 'unknown-version', errors)
+          if not errors:
+              sys.exit('unknown mpkg version was silently accepted')
+          print('unknown mpkg version rejected:', errors[0])
+          PY
